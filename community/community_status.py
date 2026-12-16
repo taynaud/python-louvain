@@ -67,7 +67,7 @@ class Status(object):
                 inc = 0.
                 for neighbor, datas in graph[node].items():
                     edge_weight = datas.get(weight, 1)
-                    if edge_weight <= 0:
+                    if edge_weight < 0:
                         error = "Bad graph type ({})".format(type(graph))
                         raise ValueError(error)
                     if part[neighbor] == com:

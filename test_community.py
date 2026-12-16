@@ -83,6 +83,20 @@ class ModularityTest(unittest.TestCase):
             part[node] = 0
         self.assertRaises(ValueError, co.modularity, part, graph)
 
+    def test_zero_weight_graph_input(self):
+        """modularity of a graph with only zero-weight edges is undefined"""
+        graph = nx.Graph()
+        graph.add_weighted_edges_from([(0, 1, 0.0), (1, 2, 0.0)])
+        part = {0: 0, 1: 1, 2: 2}
+        self.assertRaises(ValueError, co.modularity, part, graph)
+
+    def test_mixed_zero_weight_graph(self):
+        """modularity handles graphs mixing zero-weight and positive edges"""
+        graph = nx.Graph()
+        graph.add_weighted_edges_from([(0, 1, 1.0), (1, 2, 0.0), (2, 3, 1.0)])
+        part = {0: 0, 1: 0, 2: 1, 3: 1}
+        self.assertAlmostEqual(co.modularity(part, graph), 0.5)
+
     def test_bad_partition_input(self):
         """modularity is undefined when some nodes are not in a community"""
         graph = nx.erdos_renyi_graph(50, 0.1)
@@ -208,6 +222,42 @@ class BestPartitionTest(unittest.TestCase):
         part_res_low = co.best_partition(graph, resolution=0.1)
         self.assertTrue(
             len(set(part.values())) < len(set(part_res_low.values())))
+
+    def test_zero_weight_edges(self):
+        """best_partition handles graphs whose edges all have zero weight"""
+        graph = nx.Graph()
+        graph.add_weighted_edges_from([(0, 1, 0.0), (1, 2, 0.0)])
+        part = co.best_partition(graph)
+        self.assertEqual(part, {0: 0, 1: 1, 2: 2})
+
+    def test_zero_weight_self_loop(self):
+        """best_partition handles zero-weight self-loop edges"""
+        graph = nx.Graph()
+        graph.add_weighted_edges_from([(0, 0, 0.0)])
+        part = co.best_partition(graph)
+        self.assertEqual(part, {0: 0})
+
+    def test_zero_weight_edges_with_init_partition(self):
+        """best_partition handles zero-weight edges with an initial partition"""
+        graph = nx.Graph()
+        graph.add_weighted_edges_from([(0, 1, 0.0), (1, 2, 0.0)])
+        part = co.best_partition(graph, partition={0: 0, 1: 0, 2: 1})
+        self.assertEqual(part, {0: 0, 1: 0, 2: 1})
+
+    def test_mixed_zero_weight_edges(self):
+        """best_partition handles graphs with both zero and positive weights"""
+        graph = nx.Graph()
+        graph.add_weighted_edges_from([(0, 1, 1.0), (1, 2, 0.0), (2, 3, 1.0)])
+        part = co.best_partition(graph, random_state=0)
+        self.assertEqual(part[0], part[1])
+        self.assertEqual(part[2], part[3])
+        self.assertNotEqual(part[1], part[2])
+        part_init = co.best_partition(
+            graph, partition={0: 0, 1: 1, 2: 2, 3: 3}, random_state=0
+        )
+        self.assertEqual(part_init[0], part_init[1])
+        self.assertEqual(part_init[2], part_init[3])
+        self.assertNotEqual(part_init[1], part_init[2])
 
 
 class InducedGraphTest(unittest.TestCase):

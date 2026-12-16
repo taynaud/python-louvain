@@ -348,6 +348,8 @@ def generate_dendrogram(graph,
     current_graph = graph.copy()
     status = Status()
     status.init(current_graph, weight, part_init)
+    if status.total_weight == 0:
+        return [__renumber(status.node2com)]
     status_list = list()
     __one_level(current_graph, status, weight, resolution, random_state)
     new_mod = __modularity(status, resolution)
@@ -470,6 +472,8 @@ def load_binary(data):
 def __one_level(graph, status, weight_key, resolution, random_state):
     """Compute one level of communities
     """
+    if status.total_weight == 0:
+        return
     modified = True
     nb_pass_done = 0
     cur_mod = __modularity(status, resolution)
