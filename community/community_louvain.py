@@ -549,7 +549,9 @@ def __modularity(status, resolution):
         in_degree = status.internals.get(community, 0.)
         degree = status.degrees.get(community, 0.)
         if links > 0:
-            result += in_degree * resolution / links -  ((degree / (2. * links)) ** 2)
+            # Match the gain in __one_level: resolution scales the
+            # expected edge weight, not the observed internal weight.
+            result += in_degree / links - resolution * (degree / (2. * links)) ** 2
     return result
 
 
