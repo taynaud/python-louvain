@@ -9,6 +9,8 @@ import networkx as nx
 import numpy
 
 import community as co
+from community.community_status import Status
+from community.community_louvain import __modularity as status_modularity
 from community.community_louvain import __randomize as randomize, __renumber as renumber
 
 
@@ -190,6 +192,30 @@ class BestPartitionTest(unittest.TestCase):
         for node in graph.nodes():
             self.assertTrue(node in part)
 
+    def test_resolution_across_levels(self):
+        # Two pairs have Q = 2/3 - gamma/2. Merging them gives
+        # Q = 1 - gamma, so the merge pays off exactly below 2/3.
+        graph = nx.path_graph(4)
+        for resolution, expected in [(0.5, 1), (1., 2), (1.5, 2)]:
+            part = co.best_partition(graph, resolution=resolution,
+                                     random_state=0)
+            self.assertEqual(len(set(part.values())), expected)
+            self.assertEqual(part[0], part[1])
+            self.assertEqual(part[2], part[3])
+
+    def test_resolution_on_induced_graph(self):
+        # Self-loops on the induced graph count once as internal edges
+        # and twice towards degree. Both communities have volume 5.
+        graph = nx.Graph()
+        graph.add_weighted_edges_from([(0, 1, 2), (1, 2, 1), (2, 3, 2)])
+        pairs = {0: 0, 1: 0, 2: 1, 3: 1}
+        induced = co.induced_graph(pairs, graph)
+        status = Status()
+        status.init(induced, 'weight')
+        for resolution in (0., 0.25, 1., 2.):
+            self.assertAlmostEqual(status_modularity(status, resolution),
+                                   4. / 5 - resolution / 2)
+
     def test_karate(self):
         """"test modularity on Zachary's karate club"""
         graph = nx.karate_club_graph()
@@ -205,9 +231,8 @@ class BestPartitionTest(unittest.TestCase):
                                              graph,
                                              "test_weight"), places=1)
 
-        part_res_low = co.best_partition(graph, resolution=0.1)
-        self.assertTrue(
-            len(set(part.values())) < len(set(part_res_low.values())))
+        part_res_low = co.best_partition(graph, resolution=0.1, random_state=0)
+        self.assertLess(len(set(part_res_low.values())), len(set(part.values())))
 
 
 class InducedGraphTest(unittest.TestCase):
